@@ -53,10 +53,12 @@ export type OpenApiParameter = {
   variableName?: string
 }
 
+export type OpenApiMediaContent = Record<string, { schema: JsonSchema }>
+
 export type OpenApiRequestBody = {
   description?: string
   required?: boolean
-  content: { 'application/json': { schema: JsonSchema } }
+  content: OpenApiMediaContent
 }
 
 export type OpenApiOperation = {
@@ -67,7 +69,7 @@ export type OpenApiOperation = {
   parameters?: OpenApiParameter[]
   requestBody?: OpenApiRequestBody
   security?: SecurityRequirement[]
-  responses: Record<string, { description: string; content?: { 'application/json': { schema: JsonSchema } } }>
+  responses: Record<string, { description: string; content?: OpenApiMediaContent }>
 }
 
 export type OpenApiDocument = {

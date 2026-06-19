@@ -11,14 +11,20 @@ export type ImportBinding = {
   sourcePath: string
 }
 
+function normalizeImportSpecifier(specifier: string): string {
+  return specifier.endsWith('.js') ? specifier.slice(0, -3) : specifier
+}
+
 export function resolveModulePath(specifier: string, fromFile: string, projectRoot: string): string | null {
-  if (specifier.startsWith('src/')) {
-    const candidate = path.join(projectRoot, `${specifier}.ts`)
+  const normalizedSpecifier = normalizeImportSpecifier(specifier)
+
+  if (normalizedSpecifier.startsWith('src/')) {
+    const candidate = path.join(projectRoot, `${normalizedSpecifier}.ts`)
     if (existsSync(candidate)) {
       return candidate
     }
 
-    const indexCandidate = path.join(projectRoot, specifier, 'index.ts')
+    const indexCandidate = path.join(projectRoot, normalizedSpecifier, 'index.ts')
     if (existsSync(indexCandidate)) {
       return indexCandidate
     }
@@ -26,13 +32,13 @@ export function resolveModulePath(specifier: string, fromFile: string, projectRo
     return null
   }
 
-  if (specifier.startsWith('.')) {
-    const candidate = path.resolve(path.dirname(fromFile), `${specifier}.ts`)
+  if (normalizedSpecifier.startsWith('.')) {
+    const candidate = path.resolve(path.dirname(fromFile), `${normalizedSpecifier}.ts`)
     if (existsSync(candidate)) {
       return candidate
     }
 
-    const indexCandidate = path.resolve(path.dirname(fromFile), specifier, 'index.ts')
+    const indexCandidate = path.resolve(path.dirname(fromFile), normalizedSpecifier, 'index.ts')
     if (existsSync(indexCandidate)) {
       return indexCandidate
     }
@@ -40,7 +46,7 @@ export function resolveModulePath(specifier: string, fromFile: string, projectRo
     return null
   }
 
-  return resolveTsconfigPath(specifier, projectRoot)
+  return resolveTsconfigPath(normalizedSpecifier, projectRoot)
 }
 
 export function collectImports(filePath: string, projectRoot: string): ImportBinding[] {

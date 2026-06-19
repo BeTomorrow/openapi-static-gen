@@ -1,3 +1,4 @@
+import type { AstNode } from './ast.js'
 import type { TypeRef } from './types.js'
 
 export function getTypeParameterNames(classNode: {
@@ -43,8 +44,8 @@ export function buildGenericSchemaName(baseName: string, typeArguments: TypeRef[
 }
 
 export function typeArgumentsFromAst(
-  typeArgumentsNode: { params?: unknown[] } | null | undefined,
-  typeNodeToRef: (node: unknown) => TypeRef | undefined,
+  typeArgumentsNode: { params?: AstNode[] } | null | undefined,
+  typeNodeToRef: (node: AstNode | null | undefined) => TypeRef | undefined,
 ): TypeRef[] {
   return (typeArgumentsNode?.params ?? [])
     .map((param) => typeNodeToRef(param))

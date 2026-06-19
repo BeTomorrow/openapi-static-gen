@@ -1,22 +1,17 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { parseSync } from 'oxc-parser'
 import { test } from 'node:test'
+import { parseSync } from 'oxc-parser'
 import { generateOpenApiFromControllers } from './generate.js'
 import {
   buildDocumentSecuritySchemes,
   inferRouteSecurity,
   resolveSecuritySchemes,
 } from './infer-security.js'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
-const configPath = 'openapi-gen.config.json'
+import { fixtureConfigPath, fixtureRoot, fixtureSrcPath } from '../test/helpers/fixtures.js'
 
 function getControllerMethod(controllerRelativePath: string, methodName: string) {
-  const filePath = path.resolve(projectRoot, controllerRelativePath)
+  const filePath = fixtureSrcPath(controllerRelativePath)
   const source = readFileSync(filePath, 'utf8')
   const { program } = parseSync(filePath, source)
   const classNode = program.body.find((node) => node.declaration?.type === 'ClassDeclaration')?.declaration
@@ -26,13 +21,13 @@ function getControllerMethod(controllerRelativePath: string, methodName: string)
 }
 
 test('inferRouteSecurity maps BearerGuard to required bearerAuth', () => {
-  const { method, classNode } = getControllerMethod('src/users/users.controller.ts', 'getUser')
+  const { method, classNode } = getControllerMethod('users/users.controller.ts', 'getUser')
 
   assert.deepEqual(inferRouteSecurity(classNode?.decorators, method?.decorators), [{ bearerAuth: [] }])
 })
 
 test('inferRouteSecurity maps AnonymousOrBearerGuard to optional bearerAuth', () => {
-  const { method, classNode } = getControllerMethod('src/order/order.controller.ts', 'createCinemaOrder')
+  const { method, classNode } = getControllerMethod('order/order.controller.ts', 'createCinemaOrder')
 
   assert.deepEqual(inferRouteSecurity(classNode?.decorators, method?.decorators), [
     { bearerAuth: [] },
@@ -41,16 +36,16 @@ test('inferRouteSecurity maps AnonymousOrBearerGuard to optional bearerAuth', ()
 })
 
 test('inferRouteSecurity returns undefined for unguarded routes', () => {
-  const { method, classNode } = getControllerMethod('src/users/users.controller.ts', 'createMember')
+  const { method, classNode } = getControllerMethod('users/users.controller.ts', 'createMember')
 
   assert.equal(inferRouteSecurity(classNode?.decorators, method?.decorators), undefined)
 })
 
 test('generateOpenApiFromControllers emits security schemes and per-route security', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   assert.deepEqual(document.components.securitySchemes?.bearerAuth, {

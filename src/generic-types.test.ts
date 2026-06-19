@@ -1,14 +1,9 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { typeNodeToRef } from './ast.js'
-import { buildGenericSchemaName, typeRefToInstantiationKey } from './generic-types.js'
 import { generateOpenApiFromController } from './generate.js'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
-const configPath = 'openapi-gen.config.json'
+import { buildGenericSchemaName, typeRefToInstantiationKey } from './generic-types.js'
+import { fixtureConfigPath, fixtureRelativeSrc, fixtureRoot } from '../test/helpers/fixtures.js'
 
 test('typeNodeToRef preserves generic type arguments', () => {
   const typeRef = typeNodeToRef({
@@ -47,10 +42,10 @@ test('buildGenericSchemaName encodes type argument keys', () => {
 
 test('generateOpenApiFromController instantiates CollectionDto<CinemaGroupDto>', () => {
   const document = generateOpenApiFromController({
-    projectRoot,
-    controllerFile: 'src/cinemas/cinema-groups.controller.ts',
+    projectRoot: fixtureRoot,
+    controllerFile: fixtureRelativeSrc('cinemas/cinema-groups.controller.ts'),
     outputFile: 'specs/generated/cinema-groups.openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
     title: 'Cinema groups API',
   })
 
@@ -73,10 +68,10 @@ test('generateOpenApiFromController instantiates CollectionDto<CinemaGroupDto>',
 
 test('generateOpenApiFromController instantiates CollectionDto union items for search', () => {
   const document = generateOpenApiFromController({
-    projectRoot,
-    controllerFile: 'src/search/search.controller.ts',
+    projectRoot: fixtureRoot,
+    controllerFile: fixtureRelativeSrc('search/search.controller.ts'),
     outputFile: 'specs/generated/search.openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
     title: 'Search API',
   })
 
@@ -86,13 +81,13 @@ test('generateOpenApiFromController instantiates CollectionDto union items for s
   assert.equal(collectionSchema.properties?.data?.items?.oneOf?.length, 2)
 })
 
-test('generateOpenApiFromController instantiates MovieGenreDto extends TaxonomyDto<string[]>', () => {
+test('generateOpenApiFromController instantiates ItemGenreDto extends TaxonomyDto<string[]>', () => {
   const document = generateOpenApiFromController({
-    projectRoot,
-    controllerFile: 'src/legacy/movie/legacy-movie.controller.ts',
-    outputFile: 'specs/generated/legacy-movie.openapi.json',
-    configPath,
-    title: 'Legacy movie API',
+    projectRoot: fixtureRoot,
+    controllerFile: fixtureRelativeSrc('catalog/catalog-genres.controller.ts'),
+    outputFile: 'specs/generated/catalog-genres.openapi.json',
+    configPath: fixtureConfigPath,
+    title: 'Catalog genres API',
   })
 
   const taxonomySchema = document.components.schemas.TaxonomyDto_Array_string
@@ -100,7 +95,7 @@ test('generateOpenApiFromController instantiates MovieGenreDto extends TaxonomyD
   assert.equal(taxonomySchema.properties?.data?.type, 'array')
   assert.equal(taxonomySchema.properties?.data?.items?.type, 'string')
 
-  const genreSchema = document.components.schemas.MovieGenreDto
+  const genreSchema = document.components.schemas.ItemGenreDto
   assert.ok(genreSchema)
   assert.equal(genreSchema.$ref, '#/components/schemas/TaxonomyDto_Array_string')
 })

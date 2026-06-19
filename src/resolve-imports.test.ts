@@ -1,32 +1,28 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { resolveModulePath, resolveTypeSource } from './resolve-imports.js'
 import { resolveTsconfigPath } from './tsconfig-paths.js'
+import { fixtureRoot, fixtureSrcPath } from '../test/helpers/fixtures.js'
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
+test('resolveTsconfigPath maps @config/* imports', () => {
+  const resolved = resolveTsconfigPath('@config/static-types', fixtureRoot)
 
-test('resolveTsconfigPath maps @configuration/* imports', () => {
-  const resolved = resolveTsconfigPath('@configuration/static/static-types', projectRoot)
-
-  assert.equal(resolved, path.join(projectRoot, 'src/configuration/static/static-types.ts'))
+  assert.equal(resolved, fixtureSrcPath('config/static-types.ts'))
 })
 
 test('resolveModulePath resolves path aliases from tsconfig', () => {
-  const fromFile = path.join(projectRoot, 'src/order/dto/order.dto.ts')
-  const resolved = resolveModulePath('@configuration/static/static-types', fromFile, projectRoot)
+  const fromFile = fixtureSrcPath('order/dto/order.dto.ts')
+  const resolved = resolveModulePath('@config/static-types', fromFile, fixtureRoot)
 
-  assert.equal(resolved, path.join(projectRoot, 'src/configuration/static/static-types.ts'))
+  assert.equal(resolved, fixtureSrcPath('config/static-types.ts'))
 })
 
-test('resolveTypeSource finds CurrencyType via @configuration path alias', () => {
-  const fromFile = path.join(projectRoot, 'src/order/dto/order.dto.ts')
-  const source = resolveTypeSource('CurrencyType', fromFile, projectRoot)
+test('resolveTypeSource finds CurrencyType via @config path alias', () => {
+  const fromFile = fixtureSrcPath('order/dto/order.dto.ts')
+  const source = resolveTypeSource('CurrencyType', fromFile, fixtureRoot)
 
   assert.deepEqual(source, {
-    filePath: path.join(projectRoot, 'src/configuration/static/static-types.ts'),
+    filePath: fixtureSrcPath('config/static-types.ts'),
     exportedName: 'CurrencyType',
   })
 })

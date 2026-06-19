@@ -1,14 +1,9 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { generateOpenApiFromControllers } from './generate.js'
 import { SchemaRegistry } from './schema-registry.js'
 import { applyOmit, applyPartial, applyPick, extractUnionLiteralKeys } from './utility-types.js'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
-const configPath = 'openapi-gen.config.json'
+import { fixtureConfigPath, fixtureRoot, fixtureSrcPath } from '../test/helpers/fixtures.js'
 
 test('extractUnionLiteralKeys reads union and single literal keys', () => {
   assert.deepEqual(
@@ -66,8 +61,8 @@ test('applyPick and applyPartial transform object schemas', () => {
 })
 
 test('SchemaRegistry resolves Pick and Partial type aliases', () => {
-  const registry = new SchemaRegistry(projectRoot)
-  const cinemaDtoFile = path.join(projectRoot, 'src/cinemas/dto/cinema.dto.ts')
+  const registry = new SchemaRegistry(fixtureRoot)
+  const cinemaDtoFile = fixtureSrcPath('cinemas/dto/cinema.dto.ts')
 
   registry.resolveEntryTypes([
     { name: 'CinemaMinimalDtoProps', fromFile: cinemaDtoFile },
@@ -86,7 +81,7 @@ test('SchemaRegistry resolves Pick and Partial type aliases', () => {
   registry.resolveEntryTypes([
     {
       name: 'ScheduledFilmDtoProps',
-      fromFile: path.join(projectRoot, 'src/sessions/dto/scheduled-film.dto.ts'),
+      fromFile: fixtureSrcPath('sessions/dto/scheduled-film.dto.ts'),
     },
   ])
 
@@ -100,12 +95,12 @@ test('SchemaRegistry resolves Pick and Partial type aliases', () => {
 })
 
 test('SchemaRegistry resolves ReadonlyArray and Record<string, unknown> on DTOs', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'PaymentIntentDto',
-      fromFile: path.join(projectRoot, 'src/stripe/dto/payment-intent.dto.ts'),
+      fromFile: fixtureSrcPath('payments/dto/payment-intent.dto.ts'),
     },
   ])
 
@@ -117,9 +112,9 @@ test('SchemaRegistry resolves ReadonlyArray and Record<string, unknown> on DTOs'
 
 test('generateOpenApiFromControllers keeps Record properties on extended DTOs', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   const scheduledFilm = document.components.schemas.ScheduledFilmDto

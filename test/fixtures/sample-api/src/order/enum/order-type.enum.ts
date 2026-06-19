@@ -1,0 +1,6 @@
+export enum OrderType {
+  CINEMA_SESSIONS = 'CINEMA_SESSIONS',
+  TOKEN_CARD = 'TOKEN_CARD',
+  SEASON_PASS = 'SEASON_PASS',
+  UGC = 'UGC',
+}

@@ -1,0 +1,14 @@
+{
+  "title": "Sample API — generated",
+  "parameterDescriptions": {
+    "ref": "Preview reference for draft content",
+    "cinema-group": "Locale group identifier",
+    "slug": "Page section slug"
+  },
+  "tagsBySourceFolder": {
+    "authentication": "auth",
+    "cms": "cms"
+  },
+  "preferredApiVersion": "3.0",
+  "versionHeader": "X-Api-Version"
+}

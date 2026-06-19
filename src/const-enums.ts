@@ -66,7 +66,7 @@ export function enumDeclarationToSchema(node: AstNode): JsonSchema {
     const memberName = getIdentifierName(member.id)
     const literalValue = getConstLiteralValue(member.initializer)
 
-    if (literalValue !== undefined) {
+    if (typeof literalValue === 'string' || typeof literalValue === 'number') {
       values.push(literalValue)
       if (typeof literalValue === 'number') {
         numericCounter = literalValue + 1

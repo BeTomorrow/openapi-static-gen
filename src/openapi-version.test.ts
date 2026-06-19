@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { generateOpenApiFromControllers } from './generate.js'
 import {
@@ -9,10 +7,7 @@ import {
   serializeSchemaForOpenApiVersion,
 } from './openapi-version.js'
 import type { OpenApiDocument } from './types.js'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
-const configPath = 'openapi-gen.config.json'
+import { fixtureConfigPath, fixtureRoot } from '../test/helpers/fixtures.js'
 
 test('resolveOpenApiSpecVersion defaults to 3.0.0', () => {
   assert.equal(resolveOpenApiSpecVersion({}), '3.0.0')
@@ -46,9 +41,9 @@ test('serializeSchemaForOpenApiVersion leaves 3.0 schemas unchanged', () => {
 
 test('generateOpenApiFromControllers emits OpenAPI 3.1 when configured', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
     config: { openApiVersion: '3.1' },
   })
 

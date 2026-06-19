@@ -1,21 +1,16 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { generateOpenApiFromControllers } from './generate.js'
 import { SchemaRegistry } from './schema-registry.js'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
-const configPath = 'openapi-gen.config.json'
+import { fixtureConfigPath, fixtureRoot, fixtureSrcPath } from '../test/helpers/fixtures.js'
 
 test('SchemaRegistry emits allOf for class extends', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'DetailedSessionDto',
-      fromFile: path.join(projectRoot, 'src/sessions/dto/detailed-session.dto.ts'),
+      fromFile: fixtureSrcPath('sessions/dto/detailed-session.dto.ts'),
     },
   ])
 
@@ -30,15 +25,12 @@ test('SchemaRegistry emits allOf for class extends', () => {
 })
 
 test('SchemaRegistry emits allOf for empty class extends', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'AmbiguousCompleteOrderErrorDto',
-      fromFile: path.join(
-        projectRoot,
-        'src/order/dto/error/ambiguous-complete-order-error.dto.ts',
-      ),
+      fromFile: fixtureSrcPath('order/dto/error/ambiguous-complete-order-error.dto.ts'),
     },
   ])
 
@@ -47,12 +39,12 @@ test('SchemaRegistry emits allOf for empty class extends', () => {
 })
 
 test('SchemaRegistry emits allOf for interface extends', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'DetailedSessionDtoProps',
-      fromFile: path.join(projectRoot, 'src/sessions/dto/detailed-session.dto.ts'),
+      fromFile: fixtureSrcPath('sessions/dto/detailed-session.dto.ts'),
     },
   ])
 
@@ -67,9 +59,9 @@ test('SchemaRegistry emits allOf for interface extends', () => {
 
 test('generateOpenApiFromControllers uses allOf for extended request DTOs', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   const newCinemaOrder = document.components.schemas.NewCinemaOrderDto
@@ -81,12 +73,12 @@ test('generateOpenApiFromControllers uses allOf for extended request DTOs', () =
 })
 
 test('SchemaRegistry merges intersection type aliases into object properties', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'LegalDocumentData',
-      fromFile: path.join(projectRoot, 'src/legal/legal.service.ts'),
+      fromFile: fixtureSrcPath('legal/legal.types.ts'),
     },
   ])
 
@@ -103,12 +95,12 @@ test('SchemaRegistry merges intersection type aliases into object properties', (
 })
 
 test('SchemaRegistry resolves mapped types with union key constraints', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'DocumentRecord',
-      fromFile: path.join(projectRoot, 'src/legal/legal.service.ts'),
+      fromFile: fixtureSrcPath('legal/legal.types.ts'),
     },
   ])
 

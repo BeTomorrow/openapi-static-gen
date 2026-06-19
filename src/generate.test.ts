@@ -1,21 +1,17 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { generateOpenApiFromController, generateOpenApiFromControllers } from './generate.js'
 import { discoverControllerFiles } from './discover-controllers.js'
+import { generateOpenApiFromController, generateOpenApiFromControllers } from './generate.js'
+import { fixtureConfigPath, fixtureRelativeSrc, fixtureRoot } from '../test/helpers/fixtures.js'
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
-const controllerFile = 'src/editorial/controller/page/home-page.controller.ts'
-const configPath = 'openapi-gen.config.json'
+const controllerFile = fixtureRelativeSrc('editorial/controller/page/home-page.controller.ts')
 
 test('generateOpenApiFromController builds HomePageDto schema with required fields', () => {
   const document = generateOpenApiFromController({
-    projectRoot,
+    projectRoot: fixtureRoot,
     controllerFile,
     outputFile: 'specs/generated/home-page.openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
     title: 'Home page API',
   })
 
@@ -29,10 +25,10 @@ test('generateOpenApiFromController builds HomePageDto schema with required fiel
 
 test('generateOpenApiFromController models ContentDto as oneOf discriminated variants', () => {
   const document = generateOpenApiFromController({
-    projectRoot,
+    projectRoot: fixtureRoot,
     controllerFile,
     outputFile: 'specs/generated/home-page.openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
     title: 'Home page API',
   })
 
@@ -48,10 +44,10 @@ test('generateOpenApiFromController models ContentDto as oneOf discriminated var
 
 test('generateOpenApiFromController includes editorial paths', () => {
   const document = generateOpenApiFromController({
-    projectRoot,
+    projectRoot: fixtureRoot,
     controllerFile,
     outputFile: 'specs/generated/home-page.openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
     title: 'Home page API',
   })
 
@@ -61,32 +57,32 @@ test('generateOpenApiFromController includes editorial paths', () => {
   assert.deepEqual(document.paths['/home-page']?.get?.tags, ['editorial'])
 })
 
-test('discoverControllerFiles finds all back controllers', () => {
-  const controllers = discoverControllerFiles(path.join(projectRoot, 'src'))
-  assert.ok(controllers.length >= 40)
+test('discoverControllerFiles finds all sample API controllers', () => {
+  const controllers = discoverControllerFiles(fixtureRoot + '/src')
+  assert.ok(controllers.length >= 10)
   assert.ok(controllers.some((file) => file.endsWith('home-page.controller.ts')))
 })
 
 test('generateOpenApiFromControllers merges every controller', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
-  assert.equal(document.info.title, 'MK2 API — generated')
+  assert.equal(document.info.title, 'Sample API — generated')
   assert.ok(document.paths['/home-page']?.get)
   assert.ok(document.paths['/health']?.get)
-  assert.ok(document.paths['/order']?.post || document.paths['/order/cinema-sessions']?.post)
-  assert.ok(Object.keys(document.paths).length >= 50)
-  assert.ok(Object.keys(document.components.schemas).length >= 50)
+  assert.ok(document.paths['/order/cinema-sessions']?.post)
+  assert.ok(Object.keys(document.paths).length >= 15)
+  assert.ok(Object.keys(document.components.schemas).length >= 20)
 })
 
 test('generateOpenApiFromControllers includes request bodies for POST routes', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   const authEmail = document.paths['/auth/email']?.post
@@ -104,29 +100,29 @@ test('generateOpenApiFromControllers includes request bodies for POST routes', (
 
 test('generateOpenApiFromControllers includes JSDoc descriptions on operations and schemas', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   const facebookAuth = document.paths['/auth/facebook']?.post
   assert.ok(facebookAuth)
-  assert.equal(facebookAuth.summary, 'Authenticate a user using the Facebook SSO.')
-  assert.match(facebookAuth.description ?? '', /create an account/)
+  assert.equal(facebookAuth.summary, 'Authenticate a user using an external OAuth provider.')
+  assert.match(facebookAuth.description ?? '', /create one/)
 
-  const webhookSchema = document.components.schemas.PrismicWebhookPayloadDto
-  assert.equal(webhookSchema?.description, 'Body shape for POST /prismic/webhook (Prismic CMS).')
+  const webhookSchema = document.components.schemas.WebhookPayloadDto
+  assert.equal(webhookSchema?.description, 'Body shape for POST /cms/webhook.')
   assert.equal(
     webhookSchema?.properties?.secret?.description,
-    'Present on real webhooks when a secret is configured in Prismic; null on test-trigger.',
+    'Present on signed webhooks; null on test-trigger payloads.',
   )
 })
 
 test('generateOpenApiFromControllers applies @param @returns and @throws tags', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   const homePage = document.paths['/home-page']?.get
@@ -134,11 +130,11 @@ test('generateOpenApiFromControllers applies @param @returns and @throws tags', 
   assert.equal(homePage.responses['200']?.description, 'Assembled home page with featured blocks and metadata')
   assert.equal(
     homePage.parameters?.find((parameter) => parameter.name === 'ref')?.description,
-    'Prismic preview reference for draft content',
+    'Preview reference for draft content',
   )
   assert.equal(
     homePage.parameters?.find((parameter) => parameter.name === 'cinema-group')?.description,
-    'Cinema group used to localize page content',
+    'Locale group used to localize page content',
   )
 
   const homePart = document.paths['/home-page/{slug}']?.get
@@ -153,9 +149,9 @@ test('generateOpenApiFromControllers applies @param @returns and @throws tags', 
 
 test('generateOpenApiFromControllers infers non-200 responses from code and decorators', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   const authEmail = document.paths['/auth/email']?.post
@@ -172,9 +168,9 @@ test('generateOpenApiFromControllers infers non-200 responses from code and deco
 
 test('generateOpenApiFromControllers resolves TypeScript enums and as const unions', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   assert.deepEqual(document.components.schemas.OrderType, {

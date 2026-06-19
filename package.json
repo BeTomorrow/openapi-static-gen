@@ -1,13 +1,38 @@
 {
-  "name": "@mk2/openapi-gen",
+  "name": "@betomorrow/openapi-static-gen",
   "version": "1.17.6",
-  "private": true,
+  "description": "Build-time OpenAPI 3.0/3.1 generator from NestJS controllers and TypeScript DTOs",
   "type": "module",
-  "bin": "./dist/cli.js",
+  "bin": {
+    "openapi-gen": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "npm run build",
     "generate": "node --import tsx src/cli.ts",
     "test": "node --import tsx --test src/extract-controller.test.ts src/generate.test.ts src/jsdoc.test.ts src/infer-errors.test.ts src/infer-security.test.ts src/const-enums.test.ts src/inheritance.test.ts src/utility-types.test.ts src/class-validator.test.ts src/openapi-version.test.ts src/spectral-lint.test.ts src/duplicate-routes.test.ts src/generic-types.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BeTomorrow/openapi-static-gen.git"
+  },
+  "keywords": [
+    "openapi",
+    "nestjs",
+    "typescript",
+    "codegen",
+    "spectral"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@stoplight/spectral-core": "1.23.0",
@@ -18,6 +43,6 @@
   "devDependencies": {
     "@types/node": "24.12.1",
     "tsx": "4.21.0",
-    "typescript": "6.0.2"
+    "typescript": "^7.0.1-rc"
   }
 }

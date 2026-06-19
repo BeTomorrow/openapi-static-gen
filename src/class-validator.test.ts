@@ -1,29 +1,24 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { generateOpenApiFromControllers } from './generate.js'
 import { SchemaRegistry } from './schema-registry.js'
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const projectRoot = path.resolve(currentDir, '../../back')
-const configPath = 'openapi-gen.config.json'
+import { fixtureConfigPath, fixtureRoot, fixtureSrcPath } from '../test/helpers/fixtures.js'
 
 test('SchemaRegistry applies class-validator formats and required rules', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'ContactDto',
-      fromFile: path.join(projectRoot, 'src/contact/dto/contact.dto.ts'),
+      fromFile: fixtureSrcPath('contact/dto/contact.dto.ts'),
     },
     {
       name: 'CreateMemberPayloadDto',
-      fromFile: path.join(projectRoot, 'src/users/dto/create-member-payload.dto.ts'),
+      fromFile: fixtureSrcPath('users/dto/create-member-payload.dto.ts'),
     },
     {
       name: 'SearchParamsDto',
-      fromFile: path.join(projectRoot, 'src/search/dto/search-params.dto.ts'),
+      fromFile: fixtureSrcPath('search/dto/search-params.dto.ts'),
     },
   ])
 
@@ -42,20 +37,20 @@ test('SchemaRegistry applies class-validator formats and required rules', () => 
 })
 
 test('SchemaRegistry applies numeric bounds and enum constraints', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'EditOrderSessionDto',
-      fromFile: path.join(projectRoot, 'src/order/dto/edit-order.dto.ts'),
+      fromFile: fixtureSrcPath('order/dto/edit-order.dto.ts'),
     },
     {
       name: 'AddUserThirdPartyCardDto',
-      fromFile: path.join(projectRoot, 'src/third-party-card/dto/add-user-third-party-card.dto.ts'),
+      fromFile: fixtureSrcPath('cards/dto/add-user-third-party-card.dto.ts'),
     },
     {
       name: 'PaymentIntentDto',
-      fromFile: path.join(projectRoot, 'src/stripe/dto/payment-intent.dto.ts'),
+      fromFile: fixtureSrcPath('payments/dto/payment-intent.dto.ts'),
     },
   ])
 
@@ -77,12 +72,12 @@ test('SchemaRegistry applies numeric bounds and enum constraints', () => {
 })
 
 test('SchemaRegistry omits @Exclude properties from DTO schemas', () => {
-  const registry = new SchemaRegistry(projectRoot)
+  const registry = new SchemaRegistry(fixtureRoot)
 
   registry.resolveEntryTypes([
     {
       name: 'NewCinemaOrderDto',
-      fromFile: path.join(projectRoot, 'src/order/dto/new-order.dto.ts'),
+      fromFile: fixtureSrcPath('order/dto/new-order.dto.ts'),
     },
   ])
 
@@ -96,9 +91,9 @@ test('SchemaRegistry omits @Exclude properties from DTO schemas', () => {
 
 test('generateOpenApiFromControllers includes validator constraints in openapi.json', () => {
   const document = generateOpenApiFromControllers({
-    projectRoot,
+    projectRoot: fixtureRoot,
     outputFile: 'specs/generated/openapi.json',
-    configPath,
+    configPath: fixtureConfigPath,
   })
 
   assert.equal(document.components.schemas.ContactDto?.properties?.email?.format, 'email')

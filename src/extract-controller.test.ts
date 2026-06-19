@@ -1,24 +1,16 @@
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { clearParseCache } from './parse-file.js'
 import { extractControllerRoutes } from './extract-controller.js'
+import { clearParseCache } from './parse-file.js'
+import { fixtureRoot, fixtureSrcPath } from '../test/helpers/fixtures.js'
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url))
-const controllerPath = path.resolve(
-  currentDir,
-  '../../back/src/editorial/controller/page/home-page.controller.ts',
-)
-const authControllerPath = path.resolve(
-  currentDir,
-  '../../back/src/authentication/authentication.controller.ts',
-)
+const controllerPath = fixtureSrcPath('editorial/controller/page/home-page.controller.ts')
+const authControllerPath = fixtureSrcPath('authentication/authentication.controller.ts')
 
 test('extractControllerRoutes returns three home-page routes', () => {
   clearParseCache()
   const routes = extractControllerRoutes(controllerPath, {
-    projectRoot: path.resolve(currentDir, '../../back'),
+    projectRoot: fixtureRoot,
   })
 
   assert.equal(routes.length, 3)
@@ -35,7 +27,7 @@ test('extractControllerRoutes returns three home-page routes', () => {
 test('extractControllerRoutes captures query and path parameters', () => {
   clearParseCache()
   const routes = extractControllerRoutes(controllerPath, {
-    projectRoot: path.resolve(currentDir, '../../back'),
+    projectRoot: fixtureRoot,
   })
   const homeRoute = routes.find((route) => route.path === '/home-page')
   const slugRoute = routes.find((route) => route.path === '/home-page/{slug}')
@@ -60,7 +52,7 @@ test('extractControllerRoutes captures query and path parameters', () => {
 test('extractControllerRoutes resolves Promise return types', () => {
   clearParseCache()
   const routes = extractControllerRoutes(controllerPath, {
-    projectRoot: path.resolve(currentDir, '../../back'),
+    projectRoot: fixtureRoot,
   })
 
   const byPath = Object.fromEntries(routes.map((route) => [route.path, route.responseType]))
@@ -73,7 +65,7 @@ test('extractControllerRoutes resolves Promise return types', () => {
 test('extractControllerRoutes captures @Body request types', () => {
   clearParseCache()
   const routes = extractControllerRoutes(authControllerPath, {
-    projectRoot: path.resolve(currentDir, '../../back'),
+    projectRoot: fixtureRoot,
   })
 
   const emailRoute = routes.find((route) => route.path === '/auth/email')
@@ -90,25 +82,25 @@ test('extractControllerRoutes captures @Body request types', () => {
 test('extractControllerRoutes captures method JSDoc descriptions', () => {
   clearParseCache()
   const routes = extractControllerRoutes(authControllerPath, {
-    projectRoot: path.resolve(currentDir, '../../back'),
+    projectRoot: fixtureRoot,
   })
 
   const facebookRoute = routes.find((route) => route.path === '/auth/facebook')
   assert.ok(facebookRoute?.description)
-  assert.match(facebookRoute.description, /Facebook SSO/)
-  assert.match(facebookRoute.description, /create an account/)
+  assert.match(facebookRoute.description, /external OAuth provider/)
+  assert.match(facebookRoute.description, /create one/)
 })
 
 test('extractControllerRoutes captures @param and @returns from JSDoc', () => {
   clearParseCache()
   const routes = extractControllerRoutes(controllerPath, {
-    projectRoot: path.resolve(currentDir, '../../back'),
+    projectRoot: fixtureRoot,
   })
 
   const homeRoute = routes.find((route) => route.path === '/home-page')
   assert.ok(homeRoute?.jsdoc)
-  assert.equal(homeRoute.jsdoc.params.ref, 'Prismic preview reference for draft content')
-  assert.equal(homeRoute.jsdoc.params.cinemaGroup, 'Cinema group used to localize page content')
+  assert.equal(homeRoute.jsdoc.params.ref, 'Preview reference for draft content')
+  assert.equal(homeRoute.jsdoc.params.cinemaGroup, 'Locale group used to localize page content')
   assert.equal(homeRoute.jsdoc.returns, 'Assembled home page with featured blocks and metadata')
 
   const slugRoute = routes.find((route) => route.path === '/home-page/{slug}')
@@ -118,9 +110,9 @@ test('extractControllerRoutes captures @param and @returns from JSDoc', () => {
 
 test('extractControllerRoutes includes all exported controller classes in one file', () => {
   clearParseCache()
-  const orderControllerPath = path.resolve(currentDir, '../../back/src/order/order.controller.ts')
+  const orderControllerPath = fixtureSrcPath('order/order.controller.ts')
   const routes = extractControllerRoutes(orderControllerPath, {
-    projectRoot: path.resolve(currentDir, '../../back'),
+    projectRoot: fixtureRoot,
   })
 
   const paths = routes.map((route) => ({ method: route.method, path: route.path }))
