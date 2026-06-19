@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 import path from 'node:path'
 import {
+  loadConfigFromPath,
+  resolveConfigFilePath,
+  resolveProjectRoot,
+} from './config.js'
+import {
   formatLintResults,
   SPECTRAL_SEVERITY_WARNING,
   type SpectralLintSummary,
@@ -8,19 +13,18 @@ import {
 import { generateOpenApiFile } from './generate.js'
 
 function parseArgs(argv: string[]): {
-  projectRoot: string
+  projectRoot?: string
   controllerFile?: string
-  allControllers: boolean
-  outputFile: string
+  outputFile?: string
   title?: string
   configPath?: string
   lint: boolean
   spectralRulesetPath?: string
 } {
-  let projectRoot = ''
+  let projectRoot: string | undefined
   let controllerFile: string | undefined
   let allControllers = false
-  let outputFile = ''
+  let outputFile: string | undefined
   let title: string | undefined
   let configPath: string | undefined
   let lint = false
@@ -66,21 +70,49 @@ function parseArgs(argv: string[]): {
     }
   }
 
-  if (!projectRoot || !outputFile || (!controllerFile && !allControllers)) {
-    throw new Error(
-      'Usage: openapi-gen --root <projectRoot> (--controller <controllerPath> | --all-controllers) --out <outputPath> [--config <configPath>] [--title <title>] [--lint] [--lint-ruleset <path>]',
-    )
+  if (controllerFile && allControllers) {
+    throw new Error('Cannot use both --controller and --all-controllers')
   }
 
   return {
     projectRoot,
     controllerFile,
-    allControllers,
     outputFile,
     title,
     configPath,
     lint,
     spectralRulesetPath,
+  }
+}
+
+function resolveCliOptions(argv: string[]) {
+  const cwd = process.cwd()
+  const cli = parseArgs(argv)
+  const configFilePath = resolveConfigFilePath({
+    cwd,
+    projectRoot: cli.projectRoot,
+    configPath: cli.configPath,
+  })
+  const fileConfig = configFilePath ? loadConfigFromPath(configFilePath) : {}
+
+  const projectRoot = resolveProjectRoot(cwd, cli.projectRoot ?? fileConfig.root)
+  const outputFile = cli.outputFile ?? fileConfig.out
+
+  if (!projectRoot || !outputFile) {
+    throw new Error(
+      'Usage: openapi-gen [--root <projectRoot>] [--out <outputPath>] [--controller <controllerPath>] [--all-controllers] [--config <configPath>] [--title <title>] [--lint] [--lint-ruleset <path>]\n' +
+        'Provide --root and --out, or set "root" and "out" in openapi-gen.config.json (in the current directory).',
+    )
+  }
+
+  return {
+    projectRoot,
+    controllerFile: cli.controllerFile,
+    outputFile,
+    title: cli.title,
+    configPath: configFilePath ?? undefined,
+    lint: cli.lint,
+    spectralRulesetPath: cli.spectralRulesetPath,
   }
 }
 
@@ -103,11 +135,11 @@ function reportLintSummary(summary: SpectralLintSummary): void {
 }
 
 async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2))
+  const args = resolveCliOptions(process.argv.slice(2))
 
   const lintSummary = await generateOpenApiFile({
-    projectRoot: path.resolve(args.projectRoot),
-    controllerFile: args.allControllers ? undefined : args.controllerFile,
+    projectRoot: args.projectRoot,
+    controllerFile: args.controllerFile,
     outputFile: args.outputFile,
     title: args.title,
     configPath: args.configPath,
@@ -117,7 +149,7 @@ async function main(): Promise<void> {
 
   const output = path.isAbsolute(args.outputFile)
     ? args.outputFile
-    : path.join(path.resolve(args.projectRoot), args.outputFile)
+    : path.join(args.projectRoot, args.outputFile)
 
   console.log(`Generated OpenAPI spec: ${output}`)
 

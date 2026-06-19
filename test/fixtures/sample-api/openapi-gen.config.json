@@ -1,4 +1,6 @@
 {
+  "root": ".",
+  "out": "specs/generated/openapi.json",
   "title": "Sample API — generated",
   "parameterDescriptions": {
     "ref": "Preview reference for draft content",

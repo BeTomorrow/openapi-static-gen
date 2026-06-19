@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { GuardSecurityRule, OpenApiSecurityScheme } from './types.js'
 
+export const DEFAULT_CONFIG_FILE = 'openapi-gen.config.json'
+
 export type OpenApiGenConfig = {
+  /** Project root (NestJS app). Used by the CLI when `--root` is omitted. */
+  root?: string
+  /** Output OpenAPI JSON path. Used by the CLI when `--out` is omitted. */
+  out?: string
   title?: string
   parameterDescriptions?: Record<string, string>
   tagsBySourceFolder?: Record<string, string>
@@ -24,19 +30,53 @@ export type OpenApiGenConfig = {
 
 export const DEFAULT_CONFIG: OpenApiGenConfig = {}
 
+export function resolveConfigFilePath(options: {
+  cwd?: string
+  projectRoot?: string
+  configPath?: string
+}): string | null {
+  const cwd = path.resolve(options.cwd ?? process.cwd())
+
+  if (options.configPath) {
+    return path.isAbsolute(options.configPath)
+      ? options.configPath
+      : path.join(cwd, options.configPath)
+  }
+
+  if (options.projectRoot) {
+    const projectConfig = path.join(path.resolve(options.projectRoot), DEFAULT_CONFIG_FILE)
+    return existsSync(projectConfig) ? projectConfig : null
+  }
+
+  const cwdConfig = path.join(cwd, DEFAULT_CONFIG_FILE)
+  return existsSync(cwdConfig) ? cwdConfig : null
+}
+
+export function loadConfigFromPath(configPath: string): OpenApiGenConfig {
+  if (!existsSync(configPath)) {
+    return DEFAULT_CONFIG
+  }
+
+  const raw = JSON.parse(readFileSync(configPath, 'utf8')) as OpenApiGenConfig
+  return { ...DEFAULT_CONFIG, ...raw }
+}
+
 export function loadConfig(projectRoot: string, configPath?: string): OpenApiGenConfig {
   const resolvedPath = configPath
     ? path.isAbsolute(configPath)
       ? configPath
       : path.join(path.resolve(projectRoot), configPath)
-    : path.join(path.resolve(projectRoot), 'openapi-gen.config.json')
+    : path.join(path.resolve(projectRoot), DEFAULT_CONFIG_FILE)
 
-  if (!existsSync(resolvedPath)) {
-    return DEFAULT_CONFIG
+  return loadConfigFromPath(resolvedPath)
+}
+
+export function resolveProjectRoot(cwd: string, root?: string): string | undefined {
+  if (!root) {
+    return undefined
   }
 
-  const raw = JSON.parse(readFileSync(resolvedPath, 'utf8')) as OpenApiGenConfig
-  return { ...DEFAULT_CONFIG, ...raw }
+  return path.isAbsolute(root) ? path.resolve(root) : path.resolve(cwd, root)
 }
 
 export function resolveTitle(config: OpenApiGenConfig, cliTitle?: string): string {
